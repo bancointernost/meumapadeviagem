@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Meu mapa de viagem</title>
+<meta name="description" content="Gerador de vídeo animado de rota de viagem. A pessoa escolhe cidades e o meio de transporte de cada trecho, vê a prévia num globo de satélite, noturno ou ilustrado e baixa um MP4 em 1080p para Reels, Stories, feed ou YouTube. Também conhecido como mapa animado de viagem, travel map animation, travel route video.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#bfe3ee,#0d1c24);--card:light-dark(#fbfbf2,#162a34);--ink:light-dark(#13242e,#eef6f4);--soft:light-dark(#47606d,#a3bcc6);--line:light-dark(#c9d6d3,#2f4854);--hot:light-dark(#c90d6e,#ff5aa9);--onhot:light-dark(#fff,#2a0317);--field:light-dark(#fff,#0f2029)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:800;margin:0}h2{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 12px}p{margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:6px 14px}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=text],select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 12px}
+.hot{background:var(--hot);color:var(--onhot);border:0;font-weight:800}small,.nota{font-size:14px;color:var(--soft)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1160px;margin:auto;padding:clamp(18px,3vw,36px) 16px 48px;display:grid;gap:22px 36px;grid-template-columns:minmax(0,1fr)}
+header p{margin-top:8px;max-width:52ch}
+#palco{position:relative;margin:auto;border-radius:16px;overflow:hidden;background:#05070f;width:min(100%,calc(62vh*var(--r,.5625)));aspect-ratio:var(--r,.5625)}
+#palco canvas{display:block;width:100%;height:100%}
+#carga{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#fff;padding:20px}
+.play{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:12px}
+.play input{width:100%;height:44px;accent-color:var(--hot)}.play span{font-variant-numeric:tabular-nums}#toca{min-width:104px;font-weight:600}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}header{grid-column:1/-1}#previa{position:sticky;top:20px;align-self:start}#palco{width:min(100%,calc(74vh*var(--r,.5625)))}}
+</style>
+<main><header><h1>Meu mapa de viagem</h1><p>Monte a rota, veja a prévia e baixe o vídeo animado.</p></header>
+<section id="previa" aria-label="Prévia do vídeo">
+<div id="palco"><canvas id="tela" role="img" aria-label="Mapa animado da rota"></canvas><div id="carga">Carregando o mapa…</div></div>
+<div class="play"><button id="toca" type="button">Pausar</button><input id="pos" type="range" min="0" max="1000" value="0" aria-label="Posição na prévia"><span id="tempo">0:00 / 0:00</span></div>
+</section>
+<style>
+#lado{display:grid;gap:16px}.card{background:var(--card);border-radius:16px;padding:18px}
+#lista{list-style:none;margin:0 0 14px;padding:0}#lista li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;position:relative;padding-left:26px}
+#lista li::before{content:"";position:absolute;left:4px;width:12px;height:12px;border-radius:50%;background:var(--hot);bottom:36px}
+#lista li:not(:first-child)::after{content:"";position:absolute;left:9px;top:-30px;bottom:54px;border-left:2px dashed var(--hot)}
+.trecho{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:8px 0}.trecho select{width:auto;padding:4px 10px}
+.nome input{font-weight:800}.nome small{display:block;padding:2px 0 0 2px;height:24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.acoes{display:flex;gap:4px}.acoes button{width:44px;height:44px;padding:0}.acoes svg{width:18px;height:18px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.busca{position:relative}#ops{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:var(--field);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004;max-height:290px;overflow:auto}
+#ops li{padding:9px 10px;border-radius:8px;cursor:pointer}#ops li[aria-selected=true]{background:var(--hot);color:var(--onhot)}#ops li[aria-selected=true] small{color:inherit}
+label.t{display:block;font-weight:600;margin-bottom:6px}.fim{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}
+fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;margin-bottom:6px}.op{display:flex;flex-wrap:wrap;gap:8px}
+.op label{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px;background:var(--field);cursor:pointer}
+.op label:has(:checked){border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}.op input{accent-color:var(--hot);width:18px;height:18px;margin:0}
+.linha{margin-bottom:12px}.linha p{margin-bottom:6px}.op label.sel{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}.cores label{padding:0;width:44px;justify-content:center;border-radius:50%}.cores input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.cores .bola{width:30px;height:30px;border-radius:50%;border:1px solid var(--line)}.cores label:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.dois{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+#baixar,#salvar{width:100%;min-height:52px;font-size:18px}progress{width:100%;height:12px;accent-color:var(--hot)}#pronto video{display:block;max-height:50vh;max-width:100%;margin:0 auto 12px;border-radius:12px}#aviso{margin-top:10px}
+</style>
+<div id="lado">
+<section class="card"><h2>Destinos</h2><ol id="lista"></ol>
+<div class="busca"><label class="t" for="busca">Adicionar destino</label><input id="busca" type="text" role="combobox" aria-expanded="false" aria-controls="ops" aria-autocomplete="list" autocomplete="off" placeholder="Cidade, praia, parque ou atração"><ul id="ops" role="listbox" hidden></ul></div>
+<div class="fim"><button id="desfaz" type="button" disabled>Desfazer</button><button id="limpa" type="button">Limpar rota</button><small id="nota"></small></div></section>
+<section class="card"><h2>Ajustes</h2>
+<fieldset><legend>Mapa</legend><div class="op" id="g-estilo"></div></fieldset>
+<fieldset id="f-cor"><legend>Cor do transporte</legend><div id="g-cor"></div></fieldset>
+<fieldset><legend>Formato</legend><div class="op" id="g-fmt"></div></fieldset>
+<fieldset><legend>Ritmo</legend><div class="op" id="g-ritmo"></div></fieldset>
+<fieldset><legend>Mostrar no vídeo</legend><div class="op" id="g-mostra"></div></fieldset>
+<div class="dois"><div><label class="t" for="titulo">Título de abertura</label><input id="titulo" type="text" maxlength="40" placeholder="Ex.: Fim do mundo"></div><div><label class="t" for="assina">Sua assinatura</label><input id="assina" type="text" maxlength="30" placeholder="Ex.: @seuperfil"></div></div></section>
+<section class="card"><h2>Baixar o vídeo</h2>
+<button id="baixar" class="hot" type="button" disabled>Gerar vídeo (MP4)</button>
+<div id="gera" hidden><progress id="barra" max="1" value="0" aria-label="Progresso do vídeo"></progress><div class="fim"><button id="cancela" type="button">Cancelar</button><span id="pct"></span></div></div>
+<div id="pronto" hidden><video id="video" controls playsinline muted loop></video><button id="salvar" class="hot" type="button">Salvar vídeo</button><div class="fim"><button id="outro" type="button">Gerar de novo</button></div></div>
+<p id="aviso" class="nota" role="status">1080p, 30 quadros por segundo, sem som e sem marca-d'água. O vídeo é gerado no seu aparelho; deixe esta tela aberta até terminar.</p></section>
+<p class="nota">Carro, ônibus e moto seguem rodovias reais, em traçado simplificado; os km são aproximados. Os outros transportes vão em linha reta. Mapas: NASA Blue Marble e Black Marble, Natural Earth. Lugares: GeoNames, IBGE e, na busca no mundo todo, © <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>.</p>
+</div></main>
+<script src="muxer.js"></script>
+<script src="rotas.js"></script>
+<script src="motor.js"></script>
+<script src="app.js"></script>
+</body></html>
