@@ -149,7 +149,7 @@ function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].im
  const veu=(y0,y1,a)=>{const k=g.createLinearGradient(0,y0,0,y1);k.addColorStop(0,`rgba(${E.veu},0)`);k.addColorStop(1,`rgba(${E.veu},${a})`);g.fillStyle=k;g.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0))};veu(H*.55,H,.88);veu(H*.27,0,.75);
  const txt=(s,x,y,tam,peso,al='left',cor=E.ink,max=W-140*u)=>{g.font=`${peso} ${tam*u}px Overpass, sans-serif`;let w=g.measureText(s).width;if(w>max){tam*=max/w;g.font=`${peso} ${tam*u}px Overpass, sans-serif`}g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=cor;g.fillText(s,x,y);return tam*u};
  const topo=emPe?H*.145:88*u,base=emPe?H*.755:H*.85;
- if(!s){txt(T('Adicione o primeiro destino'),W/2,base,54,800,'center');return}
+ if(!s){txt(T('Adicione a origem'),W/2,base,54,800,'center');return}
  const{S,P,L}=ro,fim=s.tipo=='fim',cur=s.tipo=='vai'?s.l.i-1:s.tipo=='para'?s.i:s.tipo=='fim'?S.length-1:-1;
  const nA=sm(.75,1.15,cam.R);if(op.divisas!==false&&nomesEst.length&&nA>.02){const vi=new Set;for(const l of L)if(l.v)for(const e of l.v.estados)vi.add(e.n+e.c);const F=33,ja=[];g.textAlign='center';g.lineJoin='round';g.fillStyle=E.ink;
   for(const e of nomesEst){const v=e.v,z=Z[0]*v[0]+Z[1]*v[1]+Z[2]*v[2];if(z<.25)continue;let qx=cx+R*(X[0]*v[0]+X[1]*v[1]);let qy=cy-R*(Y[0]*v[0]+Y[1]*v[1]+Y[2]*v[2]);const yb=base-(fim?160:125)*u,yt=topo+130*u,fo=.32*R*e.h;if(qy>yb&&qy-yb<fo)qy=yb;if(qy<yt&&yt-qy<fo)qy=yt;if(qx<0||qx>W||qy<topo+130*u||qy>base-(fim?160:125)*u)continue;
