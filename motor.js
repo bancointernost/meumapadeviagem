@@ -76,14 +76,33 @@ function pintaBlocos(v,a){if(!indice)return;quadroN++;const L=precisa(v,a),alvo=
  gl.useProgram(pt);gl.enable(gl.SCISSOR_TEST);gl.uniform2f(PU.C,v.cx,v.H-v.cy);gl.uniform1f(PU.R,v.R);gl.uniform1f(PU.E,a=='n'?1:0);gl.uniformMatrix3fv(PU.M,false,[...v.X,...v.Y,...v.Z]);
  for(const[n,T]of L){if(n!=alvo[0]&&!falta)continue;for(const[x,y,q]of T){if(n!=alvo[0])bloco(a,n,x,y);const b=blocos.get(a+n+'/'+x+'-'+y);if(!b?.tex)continue;b.q=quadroN;gl.bindTexture(gl.TEXTURE_2D,b.tex);gl.uniform3f(PU.T,x,y,1<<n);gl.scissor(...q);gl.drawArrays(gl.TRIANGLES,0,3)}}
  gl.disable(gl.SCISSOR_TEST);gl.useProgram(prog)}
-async function prepara(W,H,t,ro,op){const v=visao(W,H,t,ro),a=ESTILO[op.estilo]?.dia;if(!a||!indice||!v)return;quadroN++;const f=()=>precisa(v,a).flatMap(([n,T])=>T.map(([x,y])=>bloco(a,n,x,y)));await Promise.all(f())}
+// ---------- zoom até a cidade: Sentinel-2 cloudless 2016 (EOX, CC BY 4.0), 10 m por ponto, pedido só no mergulho final ----------
+const EOX='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/',ZMIN=9,ZMAX=14,longe=new Map;let REM=false,pr,RU;
+async function testaRemoto(){if(!gl)return false;try{const r=await fetch(EOX+'9/290/191.jpg',{signal:AbortSignal.timeout(8000)});REM=r.ok}catch{REM=false}return REM}
+const perto=v=>REM&&v.s?.tipo=='some'&&v.s.modo=='aproxima'&&v.cam.R>12;
+const nivelR=v=>{for(let z=ZMIN;z<ZMAX;z++)if(256*2**z/(2*Math.PI)>=v.R*.75)return z;return ZMAX};
+function ladrilho(z,x,y){const id=z+'/'+y+'/'+x;let b=longe.get(id);if(b){b.q=quadroN;return b.ok}b={q:quadroN,tex:null};longe.set(id,b);
+ b.ok=(async()=>{let r;for(let k=0;k<2&&!r?.ok;k++)r=await fetch(EOX+id+'.jpg',{signal:AbortSignal.timeout(12000)}).catch(()=>null);if(!r?.ok){b.falha=true;return}const im=await createImageBitmap(await r.blob()),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);im.close();for(const[k,w]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,w);b.tex=t;
+  if(longe.size>420){const V=[...longe].sort((a,b)=>a[1].q-b[1].q);for(const[k,o]of V.slice(0,longe.size-420)){if(o.q>=quadroN-1)break;if(o.tex)gl.deleteTexture(o.tex);longe.delete(k)}}})();return b.ok}
+const canto=(z,x,y)=>{const lo=(x/2**z-.5)*2*Math.PI,la=Math.atan(Math.sinh((.5-y/2**z)*2*Math.PI));return[Math.cos(la)*Math.cos(lo),Math.cos(la)*Math.sin(lo),Math.sin(la)]};
+// cada ladrilho é um quadrado com os cantos calculados em precisão dupla: não treme mesmo muito de perto
+function pintaPerto(v){if(!perto(v))return;if(!pr){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+ uniform vec2 P[4];out vec2 u;void main(){int i=gl_VertexID;u=vec2(i&1,i>>1);gl_Position=vec4(P[i],0,1);}`));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;uniform sampler2D S;uniform float A;in vec2 u;out vec4 o;void main(){vec3 t=pow(textureLod(S,u,0.).rgb,vec3(.8))*1.22;float l=dot(t,vec3(.3,.59,.11));o=vec4(mix(vec3(l),t,1.12),A);}`));gl.linkProgram(pr);RU={P:gl.getUniformLocation(pr,'P'),A:gl.getUniformLocation(pr,'A')}}
+ const z=nivelR(v),A=sm(14,34,v.cam.R),pr2=(c)=>[(v.cx+v.R*dot(v.X,c))/v.W*2-1,1-(v.cy-v.R*dot(v.Y,c))/v.H*2];gl.useProgram(pr);gl.uniform1f(RU.A,A);
+ for(let k=Math.max(ZMIN,z-3);k<=z;k++){for(const[x,y]of visiveis(v,k)){if(k>=z-1)ladrilho(k,x,y);const b=longe.get(k+'/'+y+'/'+x);if(!b?.tex)continue;b.q=quadroN;gl.bindTexture(gl.TEXTURE_2D,b.tex);gl.uniform2fv(RU.P,[...pr2(canto(k,x,y)),...pr2(canto(k,x+1,y)),...pr2(canto(k,x,y+1)),...pr2(canto(k,x+1,y+1))]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+ gl.useProgram(prog)}
+const preparaPerto=v=>perto(v)?Promise.all([nivelR(v)-1,nivelR(v)].filter(z=>z>=ZMIN).flatMap(z=>visiveis(v,z).map(([x,y])=>ladrilho(z,x,y)))):null;
+// baixa antes as imagens do mergulho, de longe para perto
+async function aquece(W,H,ro,op){const s=ro?.seg.at(-1);if(!REM||s?.tipo!='some'||s.modo!='aproxima'||op.estilo=='ilustrado')return;for(let i=1;i<=24;i++){const v=visao(W,H,s.a+(s.b-s.a)*i/24-.001,ro);quadroN++;await preparaPerto(v)}}
+async function prepara(W,H,t,ro,op){const v=visao(W,H,t,ro),a=ESTILO[op.estilo]?.dia;if(v&&a)await preparaPerto(v);if(!a||!indice||!v)return;quadroN++;const f=()=>precisa(v,a).flatMap(([n,T])=>T.map(([x,y])=>bloco(a,n,x,y)));await Promise.all(f())}
 
 // ---------- roteiro ----------
-function roteiro(S,ritmo){const k={calmo:1.4,normal:1,rapido:.68}[ritmo]||1,P=S.map(s=>vec(s.lat,s.lon)),L=[],seg=[];let t=0;const add=(tipo,d,x={})=>{seg.push({tipo,a:t,b:t+=d*k,...x})};
+function roteiro(S,ritmo,final='resumo'){const k={calmo:1.4,normal:1,rapido:.68}[ritmo]||1,P=S.map(s=>vec(s.lat,s.lon)),L=[],seg=[];let t=0;const add=(tipo,d,x={})=>{seg.push({tipo,a:t,b:t+=d*k,...x})};
  for(let i=1;i<S.length;i++){const d=ang(P[i-1],P[i]),m=S[i].m||'aviao',v=via(S[i-1],S[i],m);if(v&&!v.V)v.V=v.P.map(p=>vec(p[1],p[0]));L.push({i,d,km:v?v.km:d*KM,m,v})}
  const Rs=P.map((_,i)=>{const d=Math.min(L[i-1]?.d??9,L[i]?.d??9);return clamp(.55/Math.max(d,.001),4.2,13)});
- const TP=P.concat(...L.filter(l=>l.v).map(l=>l.v.V.filter((_,i)=>i%Math.ceil(l.v.V.length/24)==0)));let par=[P[0],P[0]],md=0;for(const a of TP)for(const b of TP){const d=ang(a,b);if(d>md){md=d;par=[a,b]}}const c=slerp(par[0],par[1],.5),mx=Math.max(.02,...TP.map(p=>ang(c,p)));const Rf=mx>1.35?.42:clamp(.36/Math.sin(mx),.42,9);
- add('abre',2.6);add('para',1.1,{i:0});L.forEach(l=>{add('vai',l.v?clamp(Math.max(2+l.d*2.4,1.8+.66*l.v.cidades.length),2.4,8):clamp(1.9+l.d*2.4,2.1,5.2),{l});add('para',l.i==S.length-1?1.3:1.15,{i:l.i})});if(S.length>1)add('fim',4.4);
+ const TP=P.concat(...L.filter(l=>l.v).map(l=>l.v.V.filter((_,i)=>i%Math.ceil(l.v.V.length/24)==0)));let par=[P[0],P[0]],md=0;for(const a of TP)for(const b of TP){const d=ang(a,b);if(d>md){md=d;par=[a,b]}}const c=slerp(par[0],par[1],.5),mx=Math.max(.02,...TP.map(p=>ang(c,p)));const Rf=mx>1.35?.42:clamp(.36/Math.sin(mx),.42,final=='aproxima'?5.2:9);
+ add('abre',2.6);add('para',1.1,{i:0});L.forEach(l=>{add('vai',l.v?clamp(Math.max(2+l.d*2.4,1.8+.66*l.v.cidades.length),2.4,8):clamp(1.9+l.d*2.4,2.1,5.2),{l});add('para',l.i==S.length-1?1.3:1.15,{i:l.i})});if(S.length>1){add('fim',final=='resumo'?4.4:3.9);if(final!='resumo')add('some',final=='espaco'?2.6:REM?4.2:2.6,{modo:final,fundo:REM&&final=='aproxima'?1100:34})}
  return{S,P,L,Rs,seg,dur:t,c,Rf,km:L.reduce((a,l)=>a+l.km,0)}}
 function naVia(v,p){p=clamp(p);const S=v.S;let a=0,b=S.length-1;while(b-a>1){const m=a+b>>1;S[m]<=p?a=m:b=m}const t=(p-S[a])/((S[b]-S[a])||1);return norm(v.V[a].map((x,i)=>x+(v.V[b][i]-x)*t))}
 const suave=(v,p,w)=>norm([-1,-.6,-.2,.2,.6,1].map(k=>naVia(v,p+k*w)).reduce((a,q)=>a.map((x,i)=>x+q[i]),[0,0,0]));
@@ -92,6 +111,8 @@ function ponto(ro,l,p){if(l.v)return naVia(l.v,p);const a=ro.P[l.i-1],b=ro.P[l.i
 function camera(ro,s,x){const{P,Rs}=ro;if(s.tipo=='abre'){const e=ease(clamp(x*1.05)),a=ro.S[0],v=vec(a.lat*mix(.25,1,e),a.lon-mix(75,0,e));return{v,R:Math.exp(mix(Math.log(.42),Math.log(Rs[0]),ease(clamp((x-.12)/.88))))}}
  if(s.tipo=='para')return{v:P[s.i],R:Rs[s.i]*(1+.05*x*(1-x)*4)};
  if(s.tipo=='vai'){const l=s.l,p=ease2(x),A=Math.log(Rs[l.i-1]),B=Math.log(Rs[l.i]),mid=Math.log(Math.max(.46,.95/(2*Math.sin(l.d/2)+1e-6))),b=mix(A,B,p),q=Math.sin(Math.PI*clamp(x))**1.3;return{v:l.v?suave(l.v,p,.07*Math.min(1,8*p,8*(1-p))):slerp(P[l.i-1],P[l.i],p),R:Math.exp(b-Math.max(0,b-mid)*q)}}
+ if(s.tipo=='some'){const R0=Math.log(ro.Rf*.97),u=P.length-1;if(s.modo=='espaco'){const e=ease(x),c=ro.c,a=.55*sm(.5,1,x),q=[c[0]*Math.cos(a)-c[1]*Math.sin(a),c[0]*Math.sin(a)+c[1]*Math.cos(a),c[2]];return{v:q,R:Math.exp(mix(R0,Math.log(.3),e))}}
+  return{v:slerp(ro.c,P[u],ease(clamp(x/.4))),R:Math.exp(mix(R0,Math.log(s.fundo),s.fundo>99?1-(1-x**1.25)**1.35:ease2(x)))}}
  const e=ease(clamp(x/.42)),n=P.length-1;return{v:slerp(P[n],ro.c,e),R:Math.exp(mix(Math.log(Rs[n]),Math.log(ro.Rf),e))*(1-.03*x)}}
 const ease2=x=>{x=clamp(x);return x<.5?2*x*x:1-((-2*x+2)**2)/2};
 
@@ -120,16 +141,16 @@ const num=n=>Math.round(n).toLocaleString(LOC);
 
 function visao(W,H,t,ro){const m=Math.min(W,H),emPe=H>W*1.2;
  let s=ro?.seg.find(s=>t<s.b)||ro?.seg.at(-1);const x=s?clamp((t-s.a)/(s.b-s.a)):0,cam=s?camera(ro,s,x):{v:vec(-12,-55+t*6),R:.42};
- const R=cam.R*m*(s?.tipo=='abre'||s?.tipo=='fim'||!s?1:1),lat0=Math.asin(clamp(cam.v[2],-1,1)),lon=Math.atan2(cam.v[1],cam.v[0]),pit=(s?.tipo=='fim'?1-ease(clamp(x/.42)):1)*.48*sm(-.3,1.3,Math.log(cam.R));
+ const R=cam.R*m*(s?.tipo=='abre'||s?.tipo=='fim'||!s?1:1),lat0=Math.asin(clamp(cam.v[2],-1,1)),lon=Math.atan2(cam.v[1],cam.v[0]),pit=(s?.tipo=='fim'?1-ease(clamp(x/.42)):s?.tipo=='some'?(s.modo=='espaco'?0:sm(.15,.85,x)):1)*.48*sm(-.3,1.3,Math.log(cam.R));
  const lat=Math.max(lat0-pit,Math.min(lat0,-1.4)),sf=Math.sin(lat),cf=Math.cos(lat),sl=Math.sin(lon),cl=Math.cos(lon);
- const X=[-sl,cl,0],Y=[-sf*cl,-sf*sl,cf],Z=[cf*cl,cf*sl,sf],cx=W/2-R*dot(X,cam.v),ancY=s?.tipo=='fim'?mix(.48,emPe?.41:.42,ease(clamp(x/.42))):.48,cy=H*ancY+R*dot(Y,cam.v);
+ const X=[-sl,cl,0],Y=[-sf*cl,-sf*sl,cf],Z=[cf*cl,cf*sl,sf],cx=W/2-R*dot(X,cam.v),ancY=s?.tipo=='fim'?mix(.48,emPe?.41:.42,ease(clamp(x/.42))):s?.tipo=='some'?mix(emPe?.41:.42,.48,ease(clamp(x/.6))):.48,cy=H*ancY+R*dot(Y,cam.v);
  return{W,H,s,x,cam,R,lat,lon,X,Y,Z,cx,cy,ancY}}
 function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].img<0||tex[ESTILO[op.estilo].img])?ESTILO[op.estilo]:ESTILO.ilustrado,m=Math.min(W,H),u=m/1080,emPe=H>W*1.2;
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
  const V=visao(W,H,t,ro),{s,x,cam,R,lat,lon,X,Y,Z,cx,cy,ancY}=V;
  const pj=p=>{const a=dot(X,p),b=dot(Y,p),c=dot(Z,p);return{x:cx+R*a,y:cy-R*b,v:c>0||a*a+b*b>1}};
  // foto
- if(E.img>=0){if(glc.width!=W||glc.height!=H){glc.width=W;glc.height=H}gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,tex[E.img]);gl.uniform2f(U.C,cx,H-cy);gl.uniform1f(U.R,R);gl.uniform1f(U.N,E.img);gl.uniform1f(U.E,u);gl.uniformMatrix3fv(U.M,false,[...X,...Y,...Z]);gl.drawArrays(gl.TRIANGLES,0,3);if(E.dia)pintaBlocos(V,E.dia);g.drawImage(glc,0,0)}
+ if(E.img>=0){if(glc.width!=W||glc.height!=H){glc.width=W;glc.height=H}gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,tex[E.img]);gl.uniform2f(U.C,cx,H-cy);gl.uniform1f(U.R,R);gl.uniform1f(U.N,E.img);gl.uniform1f(U.E,u);gl.uniformMatrix3fv(U.M,false,[...X,...Y,...Z]);gl.drawArrays(gl.TRIANGLES,0,3);if(E.dia){pintaBlocos(V,E.dia);pintaPerto(V)}g.drawImage(glc,0,0)}
  else{g.fillStyle=E.fundo;g.fillRect(0,0,W,H);g.fillStyle='#ffffff40';g.beginPath();g.arc(cx,cy,R*1.03,0,7);g.fill();g.fillStyle=E.terra;g.beginPath();g.arc(cx,cy,R,0,7);g.fill()}
  // contornos
  const mA=E.img<0?1:indice?0:E.marA*sm(.3,1.5,Math.log(cam.R)),tol=1.1*Math.max(u,.6),fora=60;
@@ -143,15 +164,15 @@ function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].im
   let ao=lon/RAD+180;if(ao>180)ao-=360;for(const q of mapa)if(q.t=='l'&&visto(q)&&contem(q,ao,-lat/RAD)){g.moveTo(cx+R,cy);g.arc(cx,cy,R,0,2*Math.PI);g.closePath()}
   g.fillStyle=`rgba(${E.mar},${mA})`;g.fill('evenodd');g.restore()}
  g.beginPath();for(const q of mapa)if(q.t=='b'&&visto(q))traca(q,false);g.lineWidth=1.6*u;g.strokeStyle=`rgba(${E.costa},${E.img<0?.5:.42})`;g.stroke();
- const dA=op.divisas===false?0:sm(.45,1.3,Math.log(cam.R));
+ const limpo=1-sm(40,130,cam.R),dA=op.divisas===false?0:sm(.45,1.3,Math.log(cam.R))*limpo;
  if(dA>.01){g.beginPath();for(const q of mapa)if(q.t=='e'&&visto(q))traca(q,false);g.lineJoin='round';if(E.img>=0){g.lineWidth=4.5*u;g.strokeStyle=`rgba(0,0,0,${.28*dA})`;g.stroke()}g.setLineDash([12*u,7*u]);g.lineWidth=2.2*u;g.strokeStyle=`rgba(${E.costa},${(E.img<0?.75:.72)*dA})`;g.stroke();g.setLineDash([])}
  // véus para leitura
- const veu=(y0,y1,a)=>{const k=g.createLinearGradient(0,y0,0,y1);k.addColorStop(0,`rgba(${E.veu},0)`);k.addColorStop(1,`rgba(${E.veu},${a})`);g.fillStyle=k;g.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0))};veu(H*.55,H,.88);veu(H*.27,0,.75);
+ const veu=(y0,y1,a)=>{const k=g.createLinearGradient(0,y0,0,y1);k.addColorStop(0,`rgba(${E.veu},0)`);k.addColorStop(1,`rgba(${E.veu},${a})`);g.fillStyle=k;g.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0))};{const f=s?.tipo=='some'&&s.modo!='espaco'?1-sm(.72,.95,x):1;if(f>.01){veu(H*.55,H,.88*f);veu(H*.27,0,.75*f)}}
  const txt=(s,x,y,tam,peso,al='left',cor=E.ink,max=W-140*u)=>{g.font=`${peso} ${tam*u}px Overpass, sans-serif`;let w=g.measureText(s).width;if(w>max){tam*=max/w;g.font=`${peso} ${tam*u}px Overpass, sans-serif`}g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=cor;g.fillText(s,x,y);return tam*u};
  const topo=emPe?H*.145:88*u,base=emPe?H*.755:H*.85;
  if(!s){txt(T('Adicione a origem'),W/2,base,54,800,'center');return}
- const{S,P,L}=ro,fim=s.tipo=='fim',cur=s.tipo=='vai'?s.l.i-1:s.tipo=='para'?s.i:s.tipo=='fim'?S.length-1:-1;
- const nA=sm(.75,1.15,cam.R);if(op.divisas!==false&&nomesEst.length&&nA>.02){const vi=new Set;for(const l of L)if(l.v)for(const e of l.v.estados)vi.add(e.n+e.c);const F=33,ja=[];g.textAlign='center';g.lineJoin='round';g.fillStyle=E.ink;
+ const{S,P,L}=ro,some=s.tipo=='some',fim=s.tipo=='fim'||some,xf=some?1:x,sai=some?1-sm(0,.2,x):1,cur=s.tipo=='vai'?s.l.i-1:s.tipo=='para'?s.i:fim?S.length-1:-1;
+ const nA=sm(.75,1.15,cam.R)*limpo;if(op.divisas!==false&&nomesEst.length&&nA>.02){const vi=new Set;for(const l of L)if(l.v)for(const e of l.v.estados)vi.add(e.n+e.c);const F=33,ja=[];g.textAlign='center';g.lineJoin='round';g.fillStyle=E.ink;
   for(const e of nomesEst){const v=e.v,z=Z[0]*v[0]+Z[1]*v[1]+Z[2]*v[2];if(z<.25)continue;let qx=cx+R*(X[0]*v[0]+X[1]*v[1]);let qy=cy-R*(Y[0]*v[0]+Y[1]*v[1]+Y[2]*v[2]);const yb=base-(fim?160:125)*u,yt=topo+130*u,fo=.32*R*e.h;if(qy>yb&&qy-yb<fo)qy=yb;if(qy<yt&&yt-qy<fo)qy=yt;if(qx<0||qx>W||qy<topo+130*u||qy>base-(fim?160:125)*u)continue;
    const lw=R*e.w/u,lh=R*e.h*(.35+.65*z)/u;if(lh<34||lw<34)continue;const na=vi.has(e.n+e.c);let nm=e.N,mw=e.mw??=(g.font='600 33px Overpass, sans-serif',g.measureText(e.N).width+4*e.N.length),al=na?1:sm(.72,.95,lw/mw);if(al<.05){if(!e.u)continue;nm=e.u;mw=48;al=sm(.9,1.2,lw/mw)}if(al<.05)continue;
    const w=mw*u/2;if(qx<w*.35||qx>W-w*.35)continue;qx=clamp(qx,w+14*u,W-w-14*u);const c={x:qx-w,y:qy-F*u,w:2*w,h:F*1.3*u};if(ja.some(o=>c.x<o.x+o.w&&c.x+c.w>o.x&&c.y<o.y+o.h&&c.y+c.h>o.y))continue;ja.push(c);
@@ -159,15 +180,16 @@ function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].im
   g.globalAlpha=1;try{g.letterSpacing='0px'}catch{}}
  // rota
  const pv=s.tipo=='vai'?ease2(x):1;
- for(const l of L){const at=l.i-1;if(at>cur||(l.i>cur&&s.tipo!='vai'))continue;const f=l.i<=cur?1:pv,n=Math.max(2,Math.ceil((l.v?320:90)*f)),pts=[];for(let i=0;i<=n;i++)pts.push(ponto(ro,l,f*i/n));
+ for(const l of limpo>.01?L:[]){g.globalAlpha=limpo;const at=l.i-1;if(at>cur||(l.i>cur&&s.tipo!='vai'))continue;const f=l.i<=cur?1:pv,n=Math.max(2,Math.ceil((l.v?320:90)*f)),pts=[];for(let i=0;i<=n;i++)pts.push(ponto(ro,l,f*i/n));
   const linha=(arr,cor,lw,dash=[])=>{g.beginPath();let pen=false;for(const p of arr){const q=pj(p);if(!q.v){pen=false;continue}pen?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);pen=true}g.setLineDash(dash);g.strokeStyle=cor;g.lineWidth=lw*u;g.lineCap='round';g.lineJoin='round';g.stroke();g.setLineDash([])};
   if(l.m=='aviao'){linha(pts.map(norm),'rgba(0,0,0,.28)',6);linha(pts,E.casca,13);linha(pts,E.rota,8)}else{linha(pts,E.casca,14);linha(pts,E.rota,8,l.m=='barco'?[2*u,18*u]:[26*u,16*u])}}
+ g.globalAlpha=1;
  // paradas
- const feitos=new Set(),caixas=[];S.forEach((p,i)=>{if(i>cur&&!(s.tipo=='abre'&&i==0&&x>.7))return;const k=p.lat+','+p.lon;if(feitos.has(k))return;feitos.add(k);const q=pj(P[i]);if(!q.v)return;
+ const feitos=new Set(),caixas=[];S.forEach((p,i)=>{if(i>cur&&!(s.tipo=='abre'&&i==0&&x>.7))return;const k=p.lat+','+p.lon;if(feitos.has(k))return;feitos.add(k);const q=pj(P[i]);if(!q.v)return;const pin=1-sm(250,600,cam.R);if(pin<.01)return;g.globalAlpha=pin;
   if(s.tipo=='para'&&S[s.i].lat==p.lat&&S[s.i].lon==p.lon){for(const o of[0,.5]){const z=(x+o)%1;g.globalAlpha=(1-z)*.7;g.strokeStyle=E.rota;g.lineWidth=5*u;g.beginPath();g.arc(q.x,q.y,(18+z*80)*u,0,7);g.stroke()}g.globalAlpha=1}
   g.beginPath();g.arc(q.x,q.y,17*u,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(q.x,q.y,10*u,0,7);g.fillStyle=E.rota;g.fill();
   const ativo=s.tipo=='para'&&S[s.i].lat==p.lat&&S[s.i].lon==p.lon;if(ativo||s.tipo=='abre'||!fim&&q.y>base-50*u)return;g.font=`800 ${34*u}px Overpass, sans-serif`;const w=g.measureText(p.n).width+30*u,h=52*u;let ok;for(const[a,b]of[[26*u,-h/2],[-26*u-w,-h/2],[-w/2,-h-26*u],[-w/2,26*u]]){const c={x:q.x+a,y:q.y+b,w,h};if(c.x<16*u||c.x+w>W-16*u||caixas.some(o=>c.x<o.x+o.w&&c.x+w>o.x&&c.y<o.y+o.h&&c.y+h>o.y))continue;ok=c;break}
-  if(ok){caixas.push(ok);g.globalAlpha=fim?sm(.25,.42,x):1;g.fillStyle='rgba(255,255,255,.94)';g.beginPath();g.roundRect(ok.x,ok.y,w,h,12*u);g.fill();txt(p.n,ok.x+15*u,ok.y+38*u,34,800,'left','#13242e');g.globalAlpha=1}});
+  if(ok){caixas.push(ok);g.globalAlpha=fim?sm(.25,.42,xf)*(some?1-sm(.25,.5,x):1):1;g.fillStyle='rgba(255,255,255,.94)';g.beginPath();g.roundRect(ok.x,ok.y,w,h,12*u);g.fill();txt(p.n,ok.x+15*u,ok.y+38*u,34,800,'left','#13242e');g.globalAlpha=1}});
  // cidades no caminho: surgem pouco antes de o veículo chegar
  if(op.caminho!==false){const l=s.tipo=='vai'?s.l:s.tipo=='para'?L[s.i-1]:null;if(l?.v)for(const c of l.v.cidades){const al=s.tipo=='vai'?sm(c.s-.13,c.s-.07,pv):1-sm(.55,.95,x);if(al<.01)continue;const q=pj(vec(c.lat,c.lon));if(!q.v||q.y<topo+110*u||q.y>base-120*u)continue;g.globalAlpha=al;g.beginPath();g.arc(q.x,q.y,9*u,0,7);g.fillStyle='#13242e';g.fill();g.beginPath();g.arc(q.x,q.y,6*u,0,7);g.fillStyle='#fff';g.fill();
   g.font=`600 ${32*u}px Overpass, sans-serif`;const w=g.measureText(c.n).width+24*u,h=46*u;let k;for(const a of c.lado==-1?[-1,1]:[1,-1]){const b={x:a>0?q.x+18*u:q.x-18*u-w,y:q.y-h/2,w,h};if(b.x<12*u||b.x+w>W-12*u||caixas.some(o=>b.x<o.x+o.w&&b.x+w>o.x&&b.y<o.y+o.h&&b.y+h>o.y))continue;k=b;c.lado=a;break}
@@ -187,7 +209,11 @@ function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].im
  else if(s.tipo=='vai'&&x<.16)nome(S[s.l.i-1],1-sm(0,.16,x),-30*u*x/.16);
  else if(s.tipo=='vai'){const a=sm(.16,.3,x)*(1-sm(.88,1,x));g.globalAlpha=a;txt(`${S[s.l.i-1].n} → ${S[s.l.i].n}`,W/2,base+30*u,56,800,'center');
   const ev=op.divisas!==false&&s.l.v?.estados;if(ev?.length){let k=0;while(k<ev.length-1&&ev[k+1].s<=pv)k++;const e=ev[k],n=k?sm(0,.045,pv-e.s):1;g.globalAlpha=a*n;txt([e.n,e.c&&e.n!=paisDe(e.c)?paisDe(e.c):''].filter(Boolean).join(', '),W/2,base+(92+(1-n)*26)*u,44,600,'center')}g.globalAlpha=1}
- if(fim&&op.resumo){const e=sm(.3,.5,x),pa=new Set(S.map(p=>p.cc).filter(Boolean)).size,ci=feitos.size,b=base+(1-e)*60*u-(emPe?20*u:30*u);g.globalAlpha=e;txt(num(ro.km*sm(.3,.62,x))+' km',W/2,b,132,800,'center');
+ if(fim&&op.resumo){const e=sm(.3,.5,xf),pa=new Set(S.map(p=>p.cc).filter(Boolean)).size,ci=feitos.size,b=base+(1-e)*60*u-(emPe?20*u:30*u);g.globalAlpha=e*sai;txt(num(ro.km*sm(.3,.62,xf))+' km',W/2,b,132,800,'center');
   txt([`${ci} ${T(ci==1?'cidade':'cidades')}`,pa?`${pa} ${T(pa==1?'país':'países')}`:'',`${L.length} ${T(L.length==1?'trecho':'trechos')}`].filter(Boolean).join('  ·  '),W/2,b+70*u,46,600,'center');if(op.titulo)txt(op.titulo,W/2,topo+60*u,64,800,'center');g.globalAlpha=1}
- if(fim&&op.assina){g.globalAlpha=sm(.3,.5,x);txt(op.assina,W/2,(op.resumo?base+(emPe?112:92)*u:base),36,600,'center');g.globalAlpha=1}}
-return{idioma,nomesEstados,kmTrecho:(a,b,m)=>via(a,b,m)?.km??dist(a,b),naEstrada:(a,b,m)=>!!via(a,b,m),divisas:j=>{nomesEst=j.filter(r=>r.n&&r.bb&&r.bb[2]-r.bb[0]<120).map(r=>({r,n:r.n,c:r.c,u:r.u,N:r.n.toLocaleUpperCase('pt-BR'),v:vec(r.p[1],r.p[0]),w:(r.u=='ES'?3:r.bb[2]-r.bb[0])*RAD*Math.cos(r.p[1]*RAD),h:(r.bb[3]-r.bb[1])*RAD})).sort((a,b)=>b.w*b.h-a.w*a.h);carregaMapa(j.filter(r=>r.b).map(r=>({t:'e',d:r.d.map(v=>v/2)})))},indiceBlocos,prepara,limiteBlocos:n=>maxB=n,folha:(m,b)=>folhas[m]=b,folhaDe:m=>folhas[m],carregaMapa,iniciaGL,textura,roteiro,desenha,dist,paisDe,num,temTextura:i=>!!tex[i],ESTILO}})();
+ if(fim&&op.assina){g.globalAlpha=sm(.3,.5,xf)*sai;txt(op.assina,W/2,(op.resumo?base+(emPe?112:92)*u:base),36,600,'center');g.globalAlpha=1}
+ // final: mergulha no destino (ou volta ao espaço) e some; termina na cor do espaço, igual à abertura, para o vídeo repetir sem corte
+ if(some){if(s.modo!='espaco'){const p=S.at(-1),q=pj(P.at(-1));if(q.v)for(const o of[0,.33,.66]){const z=(x*2+o)%1;g.globalAlpha=(1-z)*.65*sm(.1,.3,x)*(1-sm(250,600,cam.R));g.strokeStyle='#fff';g.lineWidth=5*u;g.beginPath();g.arc(q.x,q.y,(20+z*170)*u,0,7);g.stroke()}nome(p,sm(.2,.35,x)*(1-sm(.7,.85,x)),0);
+   if(REM&&E.dia&&cam.R>16){g.globalAlpha=.8*sm(16,30,cam.R);txt('EOxCloudless by EOX IT Services (Copernicus Sentinel data 2016 & 2017)',W/2,H-(emPe?H*.17:22*u),21,600,'center');g.globalAlpha=1}}
+  else{g.globalAlpha=sm(.6,.98,x);g.fillStyle=E.fundo;g.fillRect(0,0,W,H);g.globalAlpha=1}}}
+return{testaRemoto,aquece,remoto:()=>REM,idioma,nomesEstados,kmTrecho:(a,b,m)=>via(a,b,m)?.km??dist(a,b),naEstrada:(a,b,m)=>!!via(a,b,m),divisas:j=>{nomesEst=j.filter(r=>r.n&&r.bb&&r.bb[2]-r.bb[0]<120).map(r=>({r,n:r.n,c:r.c,u:r.u,N:r.n.toLocaleUpperCase('pt-BR'),v:vec(r.p[1],r.p[0]),w:(r.u=='ES'?3:r.bb[2]-r.bb[0])*RAD*Math.cos(r.p[1]*RAD),h:(r.bb[3]-r.bb[1])*RAD})).sort((a,b)=>b.w*b.h-a.w*a.h);carregaMapa(j.filter(r=>r.b).map(r=>({t:'e',d:r.d.map(v=>v/2)})))},indiceBlocos,prepara,limiteBlocos:n=>maxB=n,folha:(m,b)=>folhas[m]=b,folhaDe:m=>folhas[m],carregaMapa,iniciaGL,textura,roteiro,desenha,dist,paisDe,num,temTextura:i=>!!tex[i],ESTILO}})();
