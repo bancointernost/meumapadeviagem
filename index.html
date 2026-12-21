@@ -3,6 +3,12 @@
 <title>Meu mapa de viagem</title>
 <meta name="description" content="Gerador de vídeo animado de rota de viagem. A pessoa escolhe cidades e o meio de transporte de cada trecho, vê a prévia num globo de satélite, noturno ou ilustrado e baixa um MP4 em 1080p, em português, inglês, espanhol, francês, italiano ou alemão, para Reels, Stories, feed ou YouTube. Também conhecido como mapa animado de viagem, travel map animation, travel route video.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Meu mapa">
+<meta name="theme-color" content="#bfe3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1c24" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#bfe3ee,#0d1c24);--card:light-dark(#fbfbf2,#162a34);--ink:light-dark(#13242e,#eef6f4);--soft:light-dark(#47606d,#a3bcc6);--line:light-dark(#c9d6d3,#2f4854);--hot:light-dark(#c90d6e,#ff5aa9);--onhot:light-dark(#fff,#2a0317);--field:light-dark(#fff,#0f2029)}
@@ -18,7 +24,7 @@ input[type=text],select{width:100%;min-height:44px;font-size:16px;border:1px sol
 </style></head><body>
 <style>
 main{max-width:1160px;margin:auto;padding:clamp(18px,3vw,36px) 16px 48px;display:grid;gap:22px 36px;grid-template-columns:minmax(0,1fr)}
-header{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:flex-end}#lingua{display:flex;align-items:center;gap:10px;font-weight:600}#lingua select{width:auto}
+header{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:flex-end}#topo{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}#dica-ios{flex-basis:100%;max-width:none;margin:0}#lingua{display:flex;align-items:center;gap:10px;font-weight:600}#lingua select{width:auto}
 header p{margin-top:8px;max-width:52ch}
 #palco{position:relative;margin:auto;border-radius:16px;overflow:hidden;background:#05070f;width:min(100%,calc(62vh*var(--r,.5625)));aspect-ratio:var(--r,.5625)}
 #palco canvas{display:block;width:100%;height:100%}
@@ -27,7 +33,7 @@ header p{margin-top:8px;max-width:52ch}
 .play input{width:100%;height:44px;accent-color:var(--hot)}.play span{font-variant-numeric:tabular-nums}#toca{min-width:104px;font-weight:600}
 @media(min-width:860px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}header{grid-column:1/-1}#previa{position:sticky;top:20px;align-self:start}#palco{width:min(100%,calc(74vh*var(--r,.5625)))}}
 </style>
-<main><header><div><h1>Meu mapa de viagem</h1><p>Monte a rota, veja a prévia e baixe o vídeo animado.</p></div><label id="lingua"><span>Idioma</span><select id="idioma"></select></label></header>
+<main><header><div><h1>Meu mapa de viagem</h1><p>Monte a rota, veja a prévia e baixe o vídeo animado.</p></div><div id="topo"><button id="instalar" type="button" class="hot" hidden>Instalar aplicativo</button><label id="lingua"><span>Idioma</span><select id="idioma"></select></label></div><p id="dica-ios" class="nota" role="status" hidden>No iPhone ou iPad: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p></header>
 <section id="previa" aria-label="Prévia do vídeo">
 <div id="palco"><canvas id="tela" role="img" aria-label="Mapa animado da rota"></canvas><div id="carga">Carregando o mapa…</div></div>
 <div class="play"><button id="toca" type="button">Pausar</button><input id="pos" type="range" min="0" max="1000" value="0" aria-label="Posição na prévia"><span id="tempo">0:00 / 0:00</span></div>
@@ -73,4 +79,5 @@ fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;mar
 <script src="rotas.js"></script>
 <script src="motor.js"></script>
 <script src="app.js"></script>
+<script src="instalar.js"></script>
 </body></html>

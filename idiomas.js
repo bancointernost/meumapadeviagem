@@ -4,6 +4,8 @@ const lista={pt:'Português',en:'English',es:'Español',fr:'Français',it:'Itali
 const linhas=[
 ['Meu mapa de viagem','My travel map','Mi mapa de viaje','Ma carte de voyage','La mia mappa di viaggio','Meine Reisekarte'],
 ['Monte a rota, veja a prévia e baixe o vídeo animado.','Build your route, preview it and download the animated video.','Arma la ruta, mira la vista previa y descarga el video animado.','Créez votre itinéraire, prévisualisez-le et téléchargez la vidéo animée.','Crea il percorso, guarda l’anteprima e scarica il video animato.','Route planen, Vorschau ansehen und das animierte Video herunterladen.'],
+['Instalar aplicativo','Install app','Instalar aplicación','Installer l’application','Installa app','App installieren'],
+['No iPhone ou iPad: toque em Compartilhar e depois em “Adicionar à Tela de Início”.','On iPhone or iPad: tap Share, then “Add to Home Screen”.','En iPhone o iPad: toca Compartir y luego “Agregar a inicio”.','Sur iPhone ou iPad : touchez Partager, puis « Sur l’écran d’accueil ».','Su iPhone o iPad: tocca Condividi, poi “Aggiungi alla schermata Home”.','Auf iPhone oder iPad: Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.'],
 ['Idioma','Language','Idioma','Langue','Lingua','Sprache'],
 ['Prévia do vídeo','Video preview','Vista previa del video','Aperçu de la vidéo','Anteprima del video','Videovorschau'],
 ['Mapa animado da rota','Animated route map','Mapa animado de la ruta','Carte animée de l’itinéraire','Mappa animata del percorso','Animierte Routenkarte'],
