@@ -33,4 +33,4 @@ function trecho(A,B){const chave=[A.lat,A.lon,B.lat,B.lon].join();let r=memo.get
   for(const q of cidades){if(ok.length>=K)break;if(!pa.has(q.cc))continue;if(q.lon<x0||q.lon>x1||q.lat<y0||q.lat>y1)continue;let m=1e9,j=0;const cc=Math.cos(q.lat*RAD);for(let i=0;i<=n;i++){const d=Math.hypot((M[i][0]-q.lon)*cc,M[i][1]-q.lat);if(d<m){m=d;j=i}}const s=j/n;if(m>.12||s<bor||s>1-bor||q.n==A.n||q.n==B.n||ok.some(o=>Math.abs(o.s-s)<esp))continue;ok.push({n:q.n,s,lat:q.lat,lon:q.lon})}
   r.cidades=ok.sort((a,b)=>a.s-b.s)}
  memo.set(chave,r);return r}
-return{estradas,estados:guardaEstados,cidades:c=>{cidades=c;memo.clear()},trecho,pronto:()=>!!nos}})();
+return{estadoDe,estradas,estados:guardaEstados,cidades:c=>{cidades=c;memo.clear()},trecho,pronto:()=>!!nos}})();

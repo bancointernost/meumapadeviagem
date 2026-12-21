@@ -46,7 +46,7 @@ header p{margin-top:8px;max-width:52ch}
 .trecho{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:8px 0}.trecho select{width:auto;padding:4px 10px}
 .nome input{font-weight:800}.nome small{display:block;padding:2px 0 0 2px;height:24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .acoes{display:flex;gap:4px}.acoes button{width:44px;height:44px;padding:0}.acoes svg{width:18px;height:18px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.busca{position:relative}#ops{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:var(--field);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004;max-height:290px;overflow:auto}
+.procura{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,190px);align-items:end}.procura #ops{right:min(-200px,-42%)}@media(max-width:520px){.procura #ops{right:0}.procura{grid-template-columns:minmax(0,1fr)}}.busca{position:relative}#ops{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:var(--field);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0004;max-height:290px;overflow:auto}
 #ops li{padding:9px 10px;border-radius:8px;cursor:pointer}#ops li[aria-selected=true]{background:var(--hot);color:var(--onhot)}#ops li[aria-selected=true] small{color:inherit}
 label.t{display:block;font-weight:600;margin-bottom:6px}.fim{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}
 fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;margin-bottom:6px}.op{display:flex;flex-wrap:wrap;gap:8px}
@@ -58,7 +58,7 @@ fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;mar
 </style>
 <div id="lado">
 <section class="card"><h2>Sua rota</h2><ol id="lista"></ol>
-<div class="busca"><label class="t" for="busca" id="r-busca">Adicionar destino</label><input id="busca" type="text" role="combobox" aria-expanded="false" aria-controls="ops" aria-autocomplete="list" autocomplete="off" placeholder="Cidade, praia, parque ou atração"><ul id="ops" role="listbox" hidden></ul></div>
+<div class="procura"><div class="busca"><label class="t" for="busca" id="r-busca">Adicionar destino</label><input id="busca" type="text" role="combobox" aria-expanded="false" aria-controls="ops" aria-autocomplete="list" autocomplete="off" placeholder="Cidade, estado, praia ou atração"><ul id="ops" role="listbox" hidden></ul></div><div><label class="t" for="pais-filtro">País</label><select id="pais-filtro"><option value="">Todos os países</option></select></div></div>
 <div class="fim"><button id="desfaz" type="button" disabled>Desfazer</button><button id="limpa" type="button">Limpar rota</button><small id="nota"></small></div></section>
 <section class="card"><h2>Ajustes</h2>
 <fieldset><legend>Mapa</legend><div class="op" id="g-estilo"></div></fieldset>
@@ -75,9 +75,9 @@ fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;mar
 <p class="nota"><span>Carro, ônibus e moto seguem rodovias reais, em traçado simplificado; os km são aproximados. Os outros transportes vão em linha reta.</span> <span>Mapas: NASA Blue Marble e Black Marble, Natural Earth.</span> <span>Lugares: GeoNames, IBGE e, na busca no mundo todo, © <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>.</span></p>
 </div></main>
 <script src="muxer.js?v=4952a858"></script>
-<script src="idiomas.js?v=9512e4e1"></script>
-<script src="rotas.js?v=48f8543d"></script>
+<script src="idiomas.js?v=5a6b1b0d"></script>
+<script src="rotas.js?v=5514aadc"></script>
 <script src="motor.js?v=02eb3335"></script>
-<script src="app.js?v=3bcc293a"></script>
+<script src="app.js?v=d179b49e"></script>
 <script src="instalar.js?v=81afda09"></script>
 </body></html>
