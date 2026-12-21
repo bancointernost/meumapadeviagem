@@ -112,8 +112,11 @@ function sprite(g,m,x,y,an,esc,u,chao){const f=folhas[m],P=f.width/8,N=64,a=(an/
  if(m=='barco'){g.save();g.translate(x,y);g.rotate(an);const k=g.createLinearGradient(L*.1,0,-L*1.05,0);k.addColorStop(0,'rgba(255,255,255,.75)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.beginPath();g.moveTo(L*.36,0);g.quadraticCurveTo(-L*.1,-L*.13,-L*1.05,-L*.27);g.quadraticCurveTo(-L*.5,0,-L*1.05,L*.27);g.quadraticCurveTo(-L*.1,L*.13,L*.36,0);g.fill();g.restore()}
  poe(f,[sx,sy,P,P],x,y,L,1)}
 
-const paisDe=(()=>{let d;try{d=new Intl.DisplayNames(['pt-BR'],{type:'region'})}catch{}return c=>{try{return c?d.of(c):''}catch{return c}}})();
-const num=n=>Math.round(n).toLocaleString('pt-BR');
+let LOC='pt-BR',T=k=>k,DN=null;const nomeP=()=>{try{DN=new Intl.DisplayNames([LOC],{type:'region'})}catch{}};nomeP();
+const paisDe=c=>{try{return c?DN.of(c):''}catch{return c}};
+function idioma(l,t){LOC=l;T=t;nomeP()}
+function nomesEstados(L){for(const e of nomesEst){e.n=e.r.n;e.N=e.n.toLocaleUpperCase(LOC);e.mw=undefined}}
+const num=n=>Math.round(n).toLocaleString(LOC);
 
 function visao(W,H,t,ro){const m=Math.min(W,H),emPe=H>W*1.2;
  let s=ro?.seg.find(s=>t<s.b)||ro?.seg.at(-1);const x=s?clamp((t-s.a)/(s.b-s.a)):0,cam=s?camera(ro,s,x):{v:vec(-12,-55+t*6),R:.42};
@@ -146,7 +149,7 @@ function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].im
  const veu=(y0,y1,a)=>{const k=g.createLinearGradient(0,y0,0,y1);k.addColorStop(0,`rgba(${E.veu},0)`);k.addColorStop(1,`rgba(${E.veu},${a})`);g.fillStyle=k;g.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0))};veu(H*.55,H,.88);veu(H*.27,0,.75);
  const txt=(s,x,y,tam,peso,al='left',cor=E.ink,max=W-140*u)=>{g.font=`${peso} ${tam*u}px Overpass, sans-serif`;let w=g.measureText(s).width;if(w>max){tam*=max/w;g.font=`${peso} ${tam*u}px Overpass, sans-serif`}g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=cor;g.fillText(s,x,y);return tam*u};
  const topo=emPe?H*.145:88*u,base=emPe?H*.755:H*.85;
- if(!s){txt('Adicione o primeiro destino',W/2,base,54,800,'center');return}
+ if(!s){txt(T('Adicione o primeiro destino'),W/2,base,54,800,'center');return}
  const{S,P,L}=ro,fim=s.tipo=='fim',cur=s.tipo=='vai'?s.l.i-1:s.tipo=='para'?s.i:s.tipo=='fim'?S.length-1:-1;
  const nA=sm(.75,1.15,cam.R);if(op.divisas!==false&&nomesEst.length&&nA>.02){const vi=new Set;for(const l of L)if(l.v)for(const e of l.v.estados)vi.add(e.n+e.c);const F=33,ja=[];g.textAlign='center';g.lineJoin='round';g.fillStyle=E.ink;
   for(const e of nomesEst){const v=e.v,z=Z[0]*v[0]+Z[1]*v[1]+Z[2]*v[2];if(z<.25)continue;let qx=cx+R*(X[0]*v[0]+X[1]*v[1]);let qy=cy-R*(Y[0]*v[0]+Y[1]*v[1]+Y[2]*v[2]);const yb=base-(fim?160:125)*u,yt=topo+130*u,fo=.32*R*e.h;if(qy>yb&&qy-yb<fo)qy=yb;if(qy<yt&&yt-qy<fo)qy=yt;if(qx<0||qx>W||qy<topo+130*u||qy>base-(fim?160:125)*u)continue;
@@ -176,7 +179,7 @@ function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].im
   g.save();g.translate(a.x,a.y);g.rotate(an);veiculo(g,l.m,z,E.rota);g.restore()}}
  // textos
  const km=L.reduce((a,l)=>a+(l.i<=cur?l.km:s.tipo=='vai'&&l.i==cur+1?l.km*pv:0),0),mg=70*u;
- if(op.km&&!fim&&s.tipo!='abre'){txt(num(km)+' km',mg,topo+50*u,72,800);txt('percorridos',mg,topo+94*u,34,600)}
+ if(op.km&&!fim&&s.tipo!='abre'){txt(num(km)+' km',mg,topo+50*u,72,800);txt(T('percorridos'),mg,topo+94*u,34,600)}
  if(op.assina&&!fim)txt(op.assina,W-mg,topo+36*u,34,600,'right',E.ink,W*.42);
  if(s.tipo=='abre'){const a=1-sm(.62,.8,x),d=S.length>1?S.reduce((b,p)=>dist(S[0],p)>dist(S[0],b)?p:b,S[0]):S[0];g.globalAlpha=a;const tt=op.titulo||(S.length>1&&d!==S[0]?`${S[0].n} → ${d.n}`:S[0].n);const b=emPe?H*.8:H*.88;txt(tt,W/2,b,96,800,'center');if(op.pais&&!op.titulo&&d.cc&&d.cc!=S[0].cc)txt(paisDe(d.cc),W/2,b+58*u,42,600,'center');g.globalAlpha=1}
  const nome=(p,a,dy)=>{g.globalAlpha=a;txt(p.n,W/2,base+dy,112,800,'center');if(op.pais&&p.cc)txt([p.uf,paisDe(p.cc)].filter(Boolean).join(', '),W/2,base+dy+66*u,46,600,'center');g.globalAlpha=1};
@@ -185,6 +188,6 @@ function desenha(g,W,H,t,ro,op){const E=ESTILO[op.estilo]&&(ESTILO[op.estilo].im
  else if(s.tipo=='vai'){const a=sm(.16,.3,x)*(1-sm(.88,1,x));g.globalAlpha=a;txt(`${S[s.l.i-1].n} → ${S[s.l.i].n}`,W/2,base+30*u,56,800,'center');
   const ev=op.divisas!==false&&s.l.v?.estados;if(ev?.length){let k=0;while(k<ev.length-1&&ev[k+1].s<=pv)k++;const e=ev[k],n=k?sm(0,.045,pv-e.s):1;g.globalAlpha=a*n;txt([e.n,e.c&&e.n!=paisDe(e.c)?paisDe(e.c):''].filter(Boolean).join(', '),W/2,base+(92+(1-n)*26)*u,44,600,'center')}g.globalAlpha=1}
  if(fim&&op.resumo){const e=sm(.3,.5,x),pa=new Set(S.map(p=>p.cc).filter(Boolean)).size,ci=feitos.size,b=base+(1-e)*60*u-(emPe?20*u:30*u);g.globalAlpha=e;txt(num(ro.km*sm(.3,.62,x))+' km',W/2,b,132,800,'center');
-  txt([`${ci} ${ci==1?'cidade':'cidades'}`,pa?`${pa} ${pa==1?'país':'países'}`:'',`${L.length} ${L.length==1?'trecho':'trechos'}`].filter(Boolean).join('  ·  '),W/2,b+70*u,46,600,'center');if(op.titulo)txt(op.titulo,W/2,topo+60*u,64,800,'center');g.globalAlpha=1}
+  txt([`${ci} ${T(ci==1?'cidade':'cidades')}`,pa?`${pa} ${T(pa==1?'país':'países')}`:'',`${L.length} ${T(L.length==1?'trecho':'trechos')}`].filter(Boolean).join('  ·  '),W/2,b+70*u,46,600,'center');if(op.titulo)txt(op.titulo,W/2,topo+60*u,64,800,'center');g.globalAlpha=1}
  if(fim&&op.assina){g.globalAlpha=sm(.3,.5,x);txt(op.assina,W/2,(op.resumo?base+(emPe?112:92)*u:base),36,600,'center');g.globalAlpha=1}}
-return{kmTrecho:(a,b,m)=>via(a,b,m)?.km??dist(a,b),naEstrada:(a,b,m)=>!!via(a,b,m),divisas:j=>{nomesEst=j.filter(r=>r.n&&r.bb&&r.bb[2]-r.bb[0]<120).map(r=>({n:r.n,c:r.c,u:r.u,N:r.n.toLocaleUpperCase('pt-BR'),v:vec(r.p[1],r.p[0]),w:(r.u=='ES'?3:r.bb[2]-r.bb[0])*RAD*Math.cos(r.p[1]*RAD),h:(r.bb[3]-r.bb[1])*RAD})).sort((a,b)=>b.w*b.h-a.w*a.h);carregaMapa(j.filter(r=>r.b).map(r=>({t:'e',d:r.d.map(v=>v/2)})))},indiceBlocos,prepara,limiteBlocos:n=>maxB=n,folha:(m,b)=>folhas[m]=b,folhaDe:m=>folhas[m],carregaMapa,iniciaGL,textura,roteiro,desenha,dist,paisDe,num,temTextura:i=>!!tex[i],ESTILO}})();
+return{idioma,nomesEstados,kmTrecho:(a,b,m)=>via(a,b,m)?.km??dist(a,b),naEstrada:(a,b,m)=>!!via(a,b,m),divisas:j=>{nomesEst=j.filter(r=>r.n&&r.bb&&r.bb[2]-r.bb[0]<120).map(r=>({r,n:r.n,c:r.c,u:r.u,N:r.n.toLocaleUpperCase('pt-BR'),v:vec(r.p[1],r.p[0]),w:(r.u=='ES'?3:r.bb[2]-r.bb[0])*RAD*Math.cos(r.p[1]*RAD),h:(r.bb[3]-r.bb[1])*RAD})).sort((a,b)=>b.w*b.h-a.w*a.h);carregaMapa(j.filter(r=>r.b).map(r=>({t:'e',d:r.d.map(v=>v/2)})))},indiceBlocos,prepara,limiteBlocos:n=>maxB=n,folha:(m,b)=>folhas[m]=b,folhaDe:m=>folhas[m],carregaMapa,iniciaGL,textura,roteiro,desenha,dist,paisDe,num,temTextura:i=>!!tex[i],ESTILO}})();

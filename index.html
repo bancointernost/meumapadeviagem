@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Meu mapa de viagem</title>
-<meta name="description" content="Gerador de vídeo animado de rota de viagem. A pessoa escolhe cidades e o meio de transporte de cada trecho, vê a prévia num globo de satélite, noturno ou ilustrado e baixa um MP4 em 1080p para Reels, Stories, feed ou YouTube. Também conhecido como mapa animado de viagem, travel map animation, travel route video.">
+<meta name="description" content="Gerador de vídeo animado de rota de viagem. A pessoa escolhe cidades e o meio de transporte de cada trecho, vê a prévia num globo de satélite, noturno ou ilustrado e baixa um MP4 em 1080p, em português, inglês, espanhol, francês, italiano ou alemão, para Reels, Stories, feed ou YouTube. Também conhecido como mapa animado de viagem, travel map animation, travel route video.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -18,6 +18,7 @@ input[type=text],select{width:100%;min-height:44px;font-size:16px;border:1px sol
 </style></head><body>
 <style>
 main{max-width:1160px;margin:auto;padding:clamp(18px,3vw,36px) 16px 48px;display:grid;gap:22px 36px;grid-template-columns:minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:flex-end}#lingua{display:flex;align-items:center;gap:10px;font-weight:600}#lingua select{width:auto}
 header p{margin-top:8px;max-width:52ch}
 #palco{position:relative;margin:auto;border-radius:16px;overflow:hidden;background:#05070f;width:min(100%,calc(62vh*var(--r,.5625)));aspect-ratio:var(--r,.5625)}
 #palco canvas{display:block;width:100%;height:100%}
@@ -26,7 +27,7 @@ header p{margin-top:8px;max-width:52ch}
 .play input{width:100%;height:44px;accent-color:var(--hot)}.play span{font-variant-numeric:tabular-nums}#toca{min-width:104px;font-weight:600}
 @media(min-width:860px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}header{grid-column:1/-1}#previa{position:sticky;top:20px;align-self:start}#palco{width:min(100%,calc(74vh*var(--r,.5625)))}}
 </style>
-<main><header><h1>Meu mapa de viagem</h1><p>Monte a rota, veja a prévia e baixe o vídeo animado.</p></header>
+<main><header><div><h1>Meu mapa de viagem</h1><p>Monte a rota, veja a prévia e baixe o vídeo animado.</p></div><label id="lingua"><span>Idioma</span><select id="idioma"></select></label></header>
 <section id="previa" aria-label="Prévia do vídeo">
 <div id="palco"><canvas id="tela" role="img" aria-label="Mapa animado da rota"></canvas><div id="carga">Carregando o mapa…</div></div>
 <div class="play"><button id="toca" type="button">Pausar</button><input id="pos" type="range" min="0" max="1000" value="0" aria-label="Posição na prévia"><span id="tempo">0:00 / 0:00</span></div>
@@ -65,9 +66,10 @@ fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;mar
 <div id="gera" hidden><progress id="barra" max="1" value="0" aria-label="Progresso do vídeo"></progress><div class="fim"><button id="cancela" type="button">Cancelar</button><span id="pct"></span></div></div>
 <div id="pronto" hidden><video id="video" controls playsinline muted loop></video><button id="salvar" class="hot" type="button">Salvar vídeo</button><div class="fim"><button id="outro" type="button">Gerar de novo</button></div></div>
 <p id="aviso" class="nota" role="status">1080p, 30 quadros por segundo, sem som e sem marca-d'água. O vídeo é gerado no seu aparelho; deixe esta tela aberta até terminar.</p></section>
-<p class="nota">Carro, ônibus e moto seguem rodovias reais, em traçado simplificado; os km são aproximados. Os outros transportes vão em linha reta. Mapas: NASA Blue Marble e Black Marble, Natural Earth. Lugares: GeoNames, IBGE e, na busca no mundo todo, © <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>.</p>
+<p class="nota"><span>Carro, ônibus e moto seguem rodovias reais, em traçado simplificado; os km são aproximados. Os outros transportes vão em linha reta.</span> <span>Mapas: NASA Blue Marble e Black Marble, Natural Earth.</span> <span>Lugares: GeoNames, IBGE e, na busca no mundo todo, © <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>.</span></p>
 </div></main>
 <script src="muxer.js"></script>
+<script src="idiomas.js"></script>
 <script src="rotas.js"></script>
 <script src="motor.js"></script>
 <script src="app.js"></script>
